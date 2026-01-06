@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Weather App - API Integration</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <style>
+        body {
+            margin: 0;
+            font-family: Arial, Helvetica, sans-serif;
+            background: linear-gradient(135deg, #4facfe, #00f2fe);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+        }
+
+        .container {
+            background: #ffffff;
+            padding: 25px;
+            width: 100%;
+            max-width: 400px;
+            border-radius: 10px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.2);
+            text-align: center;
+        }
+
+        h2 {
+            margin-bottom: 20px;
+            color: #333;
+        }
+
+        input {
+            width: 80%;
+            padding: 10px;
+            margin-bottom: 15px;
+            border-radius: 5px;
+            border: 1px solid #ccc;
+        }
+
+        button {
+            padding: 10px 20px;
+            background: #4facfe;
+            color: #fff;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+        }
+
+        button:hover {
+            background: #007bff;
+        }
+
+        .weather-data {
+            margin-top: 20px;
+            display: none;
+        }
+
+        .weather-data p {
+            font-size: 16px;
+            color: #444;
+            margin: 8px 0;
+        }
+
+        .error {
+            color: red;
+            margin-top: 10px;
+        }
+
+        @media (max-width: 480px) {
+            .container {
+                margin: 15px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="container">
+    <h2>Weather Information</h2>
+
+    <input type="text" id="city" placeholder="Enter City Name">
+    <br>
+    <button onclick="getWeather()">Get Weather</button>
+
+    <div class="weather-data" id="weather">
+        <p><strong>Temperature:</strong> <span id="temp"></span> °C</p>
+        <p><strong>Wind Speed:</strong> <span id="wind"></span> km/h</p>
+    </div>
+
+    <div class="error" id="error"></div>
+</div>
+
+<script>
+    async function getWeather() {
+        const city = document.getElementById("city").value;
+        const errorDiv = document.getElementById("error");
+        const weatherDiv = document.getElementById("weather");
+
+        errorDiv.innerText = "";
+        weatherDiv.style.display = "none";
+
+        if (city === "") {
+            errorDiv.innerText = "Please enter a city name.";
+            return;
+        }
+
+        try {
+            // Get latitude and longitude using Open-Meteo Geocoding API
+            const geoResponse = await fetch(
+                `https://geocoding-api.open-meteo.com/v1/search?name=${city}&count=1`
+            );
+            const geoData = await geoResponse.json();
+
+            if (!geoData.results) {
+                errorDiv.innerText = "City not found.";
+                return;
+            }
+
+            const { latitude, longitude } = geoData.results[0];
+
+            // Fetch weather data
+            const weatherResponse = await fetch(
+                `https://api.open-meteo.com/v1/forecast?latitude=${latitude}&longitude=${longitude}&current_weather=true`
+            );
+            const weatherData = await weatherResponse.json();
+
+            document.getElementById("temp").innerText = weatherData.current_weather.temperature;
+            document.getElementById("wind").innerText = weatherData.current_weather.windspeed;
+
+            weatherDiv.style.display = "block";
+
+        } catch (error) {
+            errorDiv.innerText = "Error fetching data. Please try again.";
+        }
+    }
+</script>
+
+</body>
+</html>
